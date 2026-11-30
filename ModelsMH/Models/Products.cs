@@ -14,5 +14,7 @@ namespace ModelsMH.Models
         public string ImageURL { get; set; }
 
         public int StockQuantity { get; set; }
+
+        public int ProductType { get; set; }
     }
 }

@@ -7,7 +7,7 @@ namespace ModelsMH.Models
     public class Customer
     {
         [Key]
-        public int CustomerID { get; set; }
+        public string  CustomerID { get; set; }
 
         [Required(ErrorMessage = "First name is required.")]
         [StringLength(50, MinimumLength = 2)]
@@ -28,5 +28,6 @@ namespace ModelsMH.Models
         [Required(ErrorMessage = "Phone number is required.")]
         [Phone(ErrorMessage = "Invalid phone number.")]
         public string CustomerTel { get; set; }
+        public string CustomerCity { get; set; }
     }
 }
