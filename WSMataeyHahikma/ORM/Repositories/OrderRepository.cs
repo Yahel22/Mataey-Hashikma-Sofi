@@ -77,5 +77,25 @@ namespace WSMataeyHahikma.ORM.Repositories
 
             return dbContext.Datachange(sql) > 0;
         }
+        public Orders SelectActiveOrder(string customerId)
+        {
+            string sql = @"SELECT TOP 1 *
+                   FROM [Orders]
+                   WHERE [CustomerID] = @CustomerID
+                   AND [Ifpaid] = False
+                   ORDER BY [Ordersid] DESC";
+
+            dbContext.AddParameter("@CustomerID", customerId);
+
+            using (IDataReader reader = dbContext.select(sql))
+            {
+                if (reader.Read())
+                {
+                    return uOWModelCreator.OrderCreator.CreateModel(reader);
+                }
+
+                return null;
+            }
+        }
     }
 }

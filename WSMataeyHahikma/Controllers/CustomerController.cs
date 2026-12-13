@@ -3,8 +3,10 @@ using WSMataeyHahikma.ORM;
 using WSMataeyHahikma.ORM.Creators;
 using WSMataeyHahikma.ORM.Repositories;
 using ModelsMH.VieModels;
-using System.Linq;
 using ModelsMH.Models;
+using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace WSMataeyHahikma.Controllers
 {
@@ -23,7 +25,6 @@ namespace WSMataeyHahikma.Controllers
                 this.dbContext,
                 new UOWModelCreator());
         }
-
 
         [HttpGet]
         public CatalogViewModel GetCatalogViewModel(int selectedTypeID = 0)
@@ -53,6 +54,7 @@ namespace WSMataeyHahikma.Controllers
                 this.dbContext.CloseConnection();
             }
         }
+
         [HttpGet]
         public ActionResult<Products> ViewProduct(string productId)
         {
@@ -60,8 +62,8 @@ namespace WSMataeyHahikma.Controllers
             {
                 this.dbContext.OpenConnection();
 
-                Products product = this.uowRepository.ProductRepository.Select(productId);
-
+                Products product =
+                    this.uowRepository.ProductRepository.Select(productId);
 
                 if (product == null)
                 {
@@ -75,43 +77,181 @@ namespace WSMataeyHahikma.Controllers
                 this.dbContext.CloseConnection();
             }
         }
-        [HttpPost]
-        public bool AddOrder(string customerId, string productId, int amount)
+
+        [HttpGet]
+        public ActionResult<Orders> GetActiveOrder(string customerId)
         {
             try
             {
-                if (amount < 1 || amount > 10000)
+                this.dbContext.OpenConnection();
+
+                Orders order =
+                    this.uowRepository.OrderRepository
+                       .SelectActiveOrder(customerId);
+
+                if (order == null)
+                {
+                    return NotFound("No active cart found.");
+                }
+
+                return order;
+            }
+            finally
+            {
+                this.dbContext.CloseConnection();
+            }
+        }
+
+        [HttpPost]
+        [HttpPost]
+        [HttpPost]
+        public bool AddOrder(string customerId, List<OrderItems> items)
+        {
+            bool transactionStarted = false;
+
+            try
+            {
+                if (string.IsNullOrWhiteSpace(customerId) ||
+                    items == null || items.Count == 0)
                 {
                     return false;
+                }
+
+                List<int> productIds = new List<int>();
+
+                foreach (OrderItems item in items)
+                {
+                    if (item == null ||
+                        item.Amount < 1 || item.Amount > 10000 ||
+                        productIds.Contains(item.ProductsID))
+                    {
+                        return false;
+                    }
+
+                    productIds.Add(item.ProductsID);
                 }
 
                 this.dbContext.OpenConnection();
+                this.dbContext.openTransaction();
+                transactionStarted = true;
 
-                Products product =
-                    this.uowRepository.ProductRepository.Select(productId);
-
-                if (product == null)
+                foreach (OrderItems item in items)
                 {
-                    return false;
+                    Products product =
+                        this.uowRepository.ProductRepository.Select(
+                            Convert.ToString(item.ProductsID));
+
+                    if (product == null)
+                    {
+                        this.dbContext.rollback();
+                        transactionStarted = false;
+                        return false;
+                    }
+
+                    item.Price = product.Price;
                 }
 
-                Orders order = new Orders()
-                {
-                    CustomerID = customerId,
-                    ProductsID = product.ProductID,
-                    Amount = amount,
-                    Price = product.Price * amount,
-                    OrderDate = DateTime.Now,
-                    Ifpaid = false
-                };
+                Orders order =
+                    this.uowRepository.OrderRepository
+                        .SelectActiveOrder(customerId);
 
-                return this.uowRepository.OrderRepository.Insert(order);
+                if (order == null)
+                {
+                    order = new Orders()
+                    {
+                        CustomerID = customerId,
+                        OrderDate = DateTime.Now,
+                        Ifpaid = false
+                    };
+
+                    if (!this.uowRepository.OrderRepository.Insert(order))
+                    {
+                        this.dbContext.rollback();
+                        transactionStarted = false;
+                        return false;
+                    }
+                }
+
+                foreach (OrderItems item in items)
+                {
+                    item.Ordersid = order.Ordersid;
+
+                    if (!this.uowRepository.OrderItemsRepository.AddToCart(item))
+                    {
+                        this.dbContext.rollback();
+                        transactionStarted = false;
+                        return false;
+                    }
+                }
+
+                this.dbContext.commit();
+                transactionStarted = false;
+
+                return true;
             }
             catch
             {
+                if (transactionStarted)
+                {
+                    this.dbContext.rollback();
+                }
+
                 throw;
             }
+            finally
+            {
+                this.dbContext.closeTransaction();
+                this.dbContext.CloseConnection();
+            }
+        }
 
+        [HttpGet]
+        public ActionResult<Orders_ViewModel> GetCart(string customerId)
+        {
+            try
+            {
+                this.dbContext.OpenConnection();
+
+                Orders order =
+                    this.uowRepository.OrderRepository
+                        .SelectActiveOrder(customerId);
+
+                Orders_ViewModel model = new Orders_ViewModel();
+
+                if (order == null)
+                {
+                    return model;
+                }
+
+                model.Order = order;
+
+                List<OrderItems> items =
+                    this.uowRepository.OrderItemsRepository
+                        .SelectByOrder(order.Ordersid);
+
+                foreach (OrderItems item in items)
+                {
+                    Products product =
+                        this.uowRepository.ProductRepository.Select(
+                            Convert.ToString(item.ProductsID));
+
+                    if (product == null)
+                    {
+                        return NotFound("A product in the cart was not found.");
+                    }
+
+                    OrderItem_ViewModel cartItem = new OrderItem_ViewModel()
+                    {
+                        Product = product,
+                        Amount = item.Amount,
+                        Price = item.Price
+                    };
+
+                    model.Items.Add(cartItem);
+                }
+
+                return model;
+            }
             finally
             {
                 this.dbContext.CloseConnection();
@@ -119,4 +259,3 @@ namespace WSMataeyHahikma.Controllers
         }
     }
 }
-    

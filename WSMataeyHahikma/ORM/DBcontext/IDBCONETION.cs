@@ -18,7 +18,7 @@ namespace WSMataeyHahikma.ORM
 
         void rollback();
 
-        void closeTransaction();
+        void CloseTransaction();
 
 
 

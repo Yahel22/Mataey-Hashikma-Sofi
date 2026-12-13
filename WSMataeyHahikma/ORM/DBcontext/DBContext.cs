@@ -23,7 +23,7 @@ namespace WSMataeyHahikma.ORM
             this.connection.Close();
         }
 
-        public void closeTransaction()
+        public void CloseTransaction()
         {
             if(this.transaction != null)
             {
@@ -55,7 +55,18 @@ namespace WSMataeyHahikma.ORM
 
         public void openTransaction()
         {
-          this.transaction =  this.connection.BeginTransaction();
+            this.transaction = this.connection.BeginTransaction();
+            this.command.Transaction = this.transaction;
+        }
+
+        public void closeTransaction()
+        {
+            if (this.transaction != null)
+            {
+                this.command.Transaction = null;
+                this.transaction.Dispose();
+                this.transaction = null;
+            }
         }
 
         public void rollback()

@@ -1,9 +1,10 @@
 ﻿
+using System;
 using System.Data;
 using ModelsMH.Models;
+
 namespace WSMataeyHahikma.ORM.Creators
 {
-
     public class ProductsCreator : IModelCreator<Products>
     {
         public Products CreateModel(IDataReader dataReader)
@@ -16,11 +17,12 @@ namespace WSMataeyHahikma.ORM.Creators
                 Description = Convert.ToString(dataReader["Description"]),
                 ImageURL = Convert.ToString(dataReader["ImageURL"]),
                 ProductType = Convert.ToInt32(dataReader["ProductType"]),
+                StockQuantity = dataReader["StockQuantity"] == DBNull.Value
+                    ? 0
+                    : Convert.ToInt32(dataReader["StockQuantity"])
             };
 
             return products;
         }
-
     }
-
 }
