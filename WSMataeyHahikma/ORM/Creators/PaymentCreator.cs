@@ -10,7 +10,7 @@ namespace WSMataeyHahikma.ORM.Creators
             Payment payment = new Payment()
             {
                 Paymentid = Convert.ToInt32(dataReader["PaymentID"]),
-                Customerid = Convert.ToInt32(dataReader["CustomerID"]),
+                Customerid = Convert.ToString(dataReader["CustomerID"]),
                 AmountToPay = Convert.ToInt32(dataReader["Amount to pay"]),
                 CardNumber = Convert.ToString(dataReader["Card Number"]),
                 ExpirationDate = Convert.ToDateTime(dataReader["Expiration Date"]),

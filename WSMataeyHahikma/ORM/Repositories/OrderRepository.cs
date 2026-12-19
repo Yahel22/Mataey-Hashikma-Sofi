@@ -29,7 +29,15 @@ namespace WSMataeyHahikma.ORM.Repositories
             dbContext.AddParameter("@CustomerID", model.CustomerID);
             dbContext.AddParameter("@Ifpaid", model.Ifpaid);
 
-            return dbContext.Datachange(sql) > 0;
+            if (dbContext.Datachange(sql) == 0)
+            {
+                return false;
+            }
+
+            model.Ordersid = Convert.ToInt32(
+                dbContext.GetValue("SELECT @@IDENTITY"));
+
+            return true;
         }
 
         public Orders Select(string id)

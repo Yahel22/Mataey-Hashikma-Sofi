@@ -113,5 +113,19 @@
                 return orderItemsCreator;
             }
         }
+        private CartItemCreator? cartItemCreator;
+
+        public CartItemCreator CartItemCreator
+        {
+            get
+            {
+                if (this.cartItemCreator == null)
+                {
+                    this.cartItemCreator = new CartItemCreator();
+                }
+
+                return this.cartItemCreator;
+            }
+        }
     }
 }

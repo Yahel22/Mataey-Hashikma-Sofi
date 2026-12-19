@@ -105,5 +105,22 @@ namespace WSMataeyHahikma.ORM.Repositories
                 return orderItemsRepository;
             }
         }
+        private CartItemRepository? cartItemRepository;
+
+        public CartItemRepository CartItemRepository
+        {
+            get
+            {
+                if (this.cartItemRepository == null)
+                {
+                   
+                  this.cartItemRepository = new CartItemRepository(this.dbContext, this.modelCreator);
+
+
+                }
+
+                return this.cartItemRepository;
+            }
+        }
     }
 }
