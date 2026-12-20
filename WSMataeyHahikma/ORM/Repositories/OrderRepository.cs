@@ -23,21 +23,12 @@ namespace WSMataeyHahikma.ORM.Repositories
         {
             string sql = @"INSERT INTO [Orders]
                    ([OrderDate], [CustomerID], [Ifpaid])
-                   VALUES (@OrderDate, @CustomerID, @Ifpaid)";
+                   VALUES (Now(), @CustomerID, @Ifpaid)";
 
-            dbContext.AddParameter("@OrderDate", model.OrderDate);
-            dbContext.AddParameter("@CustomerID", model.CustomerID);
-            dbContext.AddParameter("@Ifpaid", model.Ifpaid);
+            this.dbContext.AddParameter("@CustomerID", model.CustomerID);
+            this.dbContext.AddParameter("@Ifpaid", model.Ifpaid);
 
-            if (dbContext.Datachange(sql) == 0)
-            {
-                return false;
-            }
-
-            model.Ordersid = Convert.ToInt32(
-                dbContext.GetValue("SELECT @@IDENTITY"));
-
-            return true;
+            return this.dbContext.Datachange(sql) > 0;
         }
 
         public Orders Select(string id)

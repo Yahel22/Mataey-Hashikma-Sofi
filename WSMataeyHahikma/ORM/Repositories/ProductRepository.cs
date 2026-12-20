@@ -1,4 +1,5 @@
 ﻿using System.Data;
+using Microsoft.AspNetCore.Mvc;
 using ModelsMH.Models;
 using WSMataeyHahikma.ORM.Creators;
 
@@ -82,6 +83,54 @@ namespace WSMataeyHahikma.ORM.Repositories
             dbContext.AddParameter("@ProductId", model.ProductID);
 
             return dbContext.Datachange(sql) > 0;
+        }
+        public bool ReduceStock(int productId, int amount)
+        {
+            if (amount < 1)
+            {
+                return false;
+            }
+
+            string sql = @"UPDATE [Products]
+                   SET [ProductStock] = [ProductStock] - @Amount
+                   WHERE [ProductID] = @ProductID
+                     AND [ProductStock] >= @RequiredAmount";
+
+            this.dbContext.AddParameter("@Amount", amount);
+            this.dbContext.AddParameter("@ProductID", productId);
+            this.dbContext.AddParameter("@RequiredAmount", amount);
+
+            return this.dbContext.Datachange(sql) > 0;
+        }
+        public bool UpdateStock(int productId, int stockQuantity)
+        {
+            string sql = @"UPDATE [Products]
+                   SET [ProductStock] = @StockQuantity
+                   WHERE [ProductID] = @ProductID";
+
+            this.dbContext.AddParameter("@StockQuantity", stockQuantity);
+            this.dbContext.AddParameter("@ProductID", productId);
+
+            return this.dbContext.Datachange(sql) > 0;
+        }
+        [HttpPost]
+        public bool AddStock(int productId, int amount)
+        {
+            if (productId < 1 || amount < 1)
+            {
+                return false;
+            }
+
+            this.dbContext.OpenConnection();
+
+            try
+            {
+                return this.uowRepository.ProductRepository.AddStock(productId, amount);
+            }
+            finally
+            {
+                this.dbContext.CloseConnection();
+            }
         }
     }
 }
